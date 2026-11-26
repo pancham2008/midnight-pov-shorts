@@ -56,7 +56,7 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Run MidnightPOV Factory
-                env:
+        env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.FLARE_ACCOUNT_ID }}
