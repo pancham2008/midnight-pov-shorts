@@ -1,8 +1,9 @@
-"""Render 10-15s Nostalgic White-Header Anime POV Short with warm ambient piano BGM (100% Copyright-Free)."""
+"""Render 10-15s Nostalgic White-Header Anime POV Short with YouTube Audio Library bgm/ auto-picker + ambient fallback."""
 
 from __future__ import annotations
 
 import json
+import random
 import subprocess
 import tempfile
 import wave
@@ -15,11 +16,48 @@ from src.utils import atomic_write_json, get_logger
 
 logger = get_logger("render_pov")
 
+SUPPORTED_BGM_EXTS = {".mp3", ".wav", ".m4a", ".ogg", ".flac"}
+
+
+def pick_bgm_track(bgm_dir: Path) -> Path | None:
+    """Randomly select a valid audio track from repo's bgm/ folder, or return None if empty."""
+    if not bgm_dir.exists() or not bgm_dir.is_dir():
+        return None
+    candidates = [
+        p
+        for p in sorted(bgm_dir.iterdir())
+        if p.is_file() and p.suffix.lower() in SUPPORTED_BGM_EXTS and p.stat().st_size > 4096
+    ]
+    if not candidates:
+        return None
+    chosen = random.choice(candidates)
+    logger.info("Picked bgm/ track: %s (from %d available)", chosen.name, len(candidates))
+    return chosen
+
+
+def _probe_audio_duration(audio_path: Path) -> float:
+    try:
+        out = subprocess.check_output(
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-show_entries",
+                "format=duration",
+                "-of",
+                "default=noprint_wrappers=1:nokey=1",
+                str(audio_path),
+            ],
+            text=True,
+        ).strip()
+        return max(0.0, float(out))
+    except Exception:
+        return 0.0
+
 
 def build_nostalgic_ambient_bgm(duration: float, out_wav: Path, sr: int = 22050) -> Path:
-    """Warm, emotional slow minor-chord ambient piano pad (100% original & copyright-free)."""
+    """Warm, emotional slow minor-chord ambient piano pad (100% original & copyright-free fallback)."""
     n = int((duration + 1.0) * sr)
-    t = np.linspace(0.0, n / float(sr), n, endpoint=False, dtype=np.float32)
     chords = [
         [220.00, 261.63, 329.63, 440.00],  # Am
         [174.61, 220.00, 261.63, 349.23],  # F
@@ -53,12 +91,61 @@ def build_nostalgic_ambient_bgm(duration: float, out_wav: Path, sr: int = 22050)
     return out_wav
 
 
+def _mix_voice_and_bgm(
+    audio_path: Path,
+    bgm_path: Path,
+    mixed_audio: Path,
+    duration_sec: float,
+    bgm_volume: float,
+    start_offset: float = 0.0,
+) -> None:
+    fade_out_start = max(0.5, round(duration_sec - 1.0, 2))
+    fc = (
+        f"[0:a]apad=pad_dur=1.4,asplit=2[vo][sc];"
+        f"[1:a]volume={bgm_volume},afade=t=in:st=0:d=0.7,afade=t=out:st={fade_out_start}:d=0.9[bg];"
+        f"[bg][sc]sidechaincompress=threshold=0.04:ratio=4:attack=30:release=300[bgd];"
+        f"[vo][bgd]amix=inputs=2:duration=first[aout]"
+    )
+    cmd = ["ffmpeg", "-y", "-i", str(audio_path)]
+    if start_offset > 0.0:
+        cmd.extend(["-ss", f"{start_offset:.2f}"])
+    cmd.extend(
+        [
+            "-stream_loop",
+            "-1",
+            "-i",
+            str(bgm_path),
+            "-filter_complex",
+            fc,
+            "-map",
+            "[aout]",
+            "-t",
+            str(duration_sec),
+            "-c:a",
+            "libmp3lame",
+            "-b:a",
+            "192k",
+            str(mixed_audio),
+        ]
+    )
+    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def validate_rendered_video(video_path: Path) -> dict[str, Any]:
     if not video_path.exists() or video_path.stat().st_size < 40_000:
         raise ValueError(f"Rendered video missing or too small: {video_path}")
     info = json.loads(
         subprocess.check_output(
-            ["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=codec_type", "-of", "json", str(video_path)],
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-show_entries",
+                "format=duration:stream=codec_type",
+                "-of",
+                "json",
+                str(video_path),
+            ],
             text=True,
         )
     )
@@ -87,18 +174,45 @@ def render_pov_video(
     public_dir = remotion_dir / "public"
     public_dir.mkdir(parents=True, exist_ok=True)
 
-    tmp_bgm = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
-    tmp_bgm.close()
     mixed_audio = public_dir / "mixed_audio.mp3"
-    try:
-        build_nostalgic_ambient_bgm(duration_sec, Path(tmp_bgm.name))
-        fc = f"[0:a]apad=pad_dur=1.4,asplit=2[vo][sc];[1:a]volume={bgm_volume}[bg];[bg][sc]sidechaincompress=threshold=0.04:ratio=4:attack=30:release=300[bgd];[vo][bgd]amix=inputs=2:duration=first[aout]"
-        subprocess.run(
-            ["ffmpeg", "-y", "-i", str(audio_path), "-stream_loop", "-1", "-i", tmp_bgm.name, "-filter_complex", fc, "-map", "[aout]", "-t", str(duration_sec), "-c:a", "libmp3lame", "-b:a", "192k", str(mixed_audio)],
-            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
-    finally:
-        Path(tmp_bgm.name).unlink(missing_ok=True)
+    custom_bgm = pick_bgm_track(repo_root / "bgm")
+    mixed_ok = False
+
+    if custom_bgm is not None:
+        try:
+            track_dur = _probe_audio_duration(custom_bgm)
+            offset = 0.0
+            if track_dur > duration_sec + 18.0:
+                offset = round(random.uniform(8.0, track_dur - duration_sec - 5.0), 2)
+            # Keep YouTube Audio Library tracks slightly softer under voiceover
+            custom_vol = min(bgm_volume, 0.18)
+            _mix_voice_and_bgm(
+                audio_path=audio_path,
+                bgm_path=custom_bgm,
+                mixed_audio=mixed_audio,
+                duration_sec=duration_sec,
+                bgm_volume=custom_vol,
+                start_offset=offset,
+            )
+            mixed_ok = True
+        except Exception as exc:
+            logger.warning("Custom bgm/ mix failed for %s (%s); falling back to ambient piano.", custom_bgm.name, exc)
+
+    if not mixed_ok:
+        tmp_bgm = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
+        tmp_bgm.close()
+        try:
+            build_nostalgic_ambient_bgm(duration_sec, Path(tmp_bgm.name))
+            _mix_voice_and_bgm(
+                audio_path=audio_path,
+                bgm_path=Path(tmp_bgm.name),
+                mixed_audio=mixed_audio,
+                duration_sec=duration_sec,
+                bgm_volume=bgm_volume,
+                start_offset=0.0,
+            )
+        finally:
+            Path(tmp_bgm.name).unlink(missing_ok=True)
 
     props_file = remotion_dir / "render_props.json"
     atomic_write_json(
@@ -118,7 +232,16 @@ def render_pov_video(
         create_backup=False,
     )
     subprocess.run(
-        ["npx", "remotion", "render", "src/index.ts", "PovShort", str(output_mp4.resolve()), f"--props={props_file.resolve()}", f"--gl={gl_renderer}"],
+        [
+            "npx",
+            "remotion",
+            "render",
+            "src/index.ts",
+            "PovShort",
+            str(output_mp4.resolve()),
+            f"--props={props_file.resolve()}",
+            f"--gl={gl_renderer}",
+        ],
         cwd=str(remotion_dir),
         check=True,
     )
