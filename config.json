@@ -1,0 +1,35 @@
+{
+  "channel_handle": "@MidnightPOV",
+  "language": "English",
+  "voice": "en-US-AndrewMultilingualNeural",
+  "voice_rate": "-8%",
+  "voice_pitch": "-4Hz",
+  "privacy_status": "public",
+  "category_id": "24",
+  "made_for_kids": false,
+  "unlisted_wait_minutes": 10,
+  "video": {
+    "brand_tag": "@MidnightPOV",
+    "bgm_volume": 0.24,
+    "gl_renderer": "swangle"
+  },
+  "comment_moderation": {
+    "enabled": true,
+    "max_replies_per_run": 8
+  },
+  "ceo_agent": {
+    "enabled": true
+  },
+  "default_tags": [
+    "Shorts",
+    "YouTubeShorts",
+    "POV",
+    "Relatable",
+    "DeepThoughts",
+    "Nostalgia",
+    "AnimeAesthetic",
+    "LateNightThoughts",
+    "Mindset",
+    "RealTalk"
+  ]
+}
