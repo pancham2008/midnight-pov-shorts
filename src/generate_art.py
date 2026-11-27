@@ -109,3 +109,36 @@ def generate_two_pov_frames(prompt1: str, prompt2: str, art_dir: Path) -> tuple[
         dest.write_bytes(img_bytes)
         paths.append(f"art/{fname}")
     return paths[0], paths[1]
+
+
+def generate_single_pov_frame(prompt1: str, art_dir: Path) -> str:
+    """Generate 1 high-impact matching anime-cinema frame (music-only POV mode, ~100 Neurons/day)."""
+    art_dir.mkdir(parents=True, exist_ok=True)
+    accounts = _get_cf_accounts()
+    if not accounts:
+        raise RuntimeError("CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN missing.")
+    full_p = f"{_clean_prompt(prompt1)}, {ANIME_STYLE}"
+    dest = art_dir / "pov_1.jpg"
+    img_bytes: bytes | None = None
+    active = 0
+    while active < len(accounts) and img_bytes is None:
+        label, aid, tok = accounts[active]
+        try:
+            img_bytes = _call_flux(aid, tok, full_p, steps=6)
+            logger.info("POV Frame 1/1 ready via %s (%.1f KB)", label, len(img_bytes) / 1024.0)
+        except urllib.error.HTTPError as err:
+            if err.code == 429:
+                logger.warning("[%s] 429 on frame 1 — switching backup account...", label)
+                active += 1
+            elif err.code in (400, 422):
+                safe_p = f"{SAFE_SCENERY_FALLBACKS[0]}, {ANIME_STYLE}"
+                logger.warning("[%s] HTTP %d on frame 1 — retrying with safe scenery prompt...", label, err.code)
+                time.sleep(1.5)
+                img_bytes = _call_flux(aid, tok, safe_p, steps=6)
+                logger.info("POV Frame 1/1 ready via %s safe-retry (%.1f KB)", label, len(img_bytes) / 1024.0)
+            else:
+                raise
+    if not img_bytes:
+        raise RuntimeError("Failed to generate POV frame 1 across all Cloudflare accounts.")
+    dest.write_bytes(img_bytes)
+    return "art/pov_1.jpg"
