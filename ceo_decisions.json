@@ -1,1 +1,12 @@
-[]
+{
+  "runs": [
+    {
+      "at": "2026-11-27T03:33:51.777435+00:00",
+      "actions": [],
+      "peak_hour": {
+        "best_hour_utc": 0,
+        "note": "Default 00:30 UTC (6:00 AM IST) — gathering more hour data."
+      }
+    }
+  ]
+}
