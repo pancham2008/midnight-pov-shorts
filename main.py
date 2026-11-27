@@ -9,9 +9,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from src.channel_ceo_agent import run_ceo_channel_audit
-from src.generate_art import generate_two_pov_frames
+from src.generate_art import generate_single_pov_frame
 from src.generate_script import generate_pov_short, load_used_topics, save_used_topic
-from src.generate_voice import generate_pov_voiceover
 from src.notify_telegram import send_failure_alert, send_telegram_report
 from src.render_video import render_pov_video
 from src.reply_comments import auto_reply_recent_comments
@@ -60,35 +59,25 @@ def main() -> None:
         mp3_path = out_dir / f"voice_{stamp}.mp3"
         mp4_path = out_dir / f"short_{stamp}.mp4"
 
-        stage = "voiceover"
-        timing = generate_pov_voiceover(
-            line1=meta["spoken_line_1"],
-            line2=meta["spoken_line_2"],
-            mp3_path=mp3_path,
-            voice=config.get("voice", "en-US-AndrewMultilingualNeural"),
-            rate=config.get("voice_rate", "-8%"),
-            pitch=config.get("voice_pitch", "-4Hz"),
-        )
-
         stage = "anime_art"
         art_dir = root / "remotion" / "public" / "art"
-        img1, img2 = generate_two_pov_frames(meta["visual_prompt_1"], meta["visual_prompt_2"], art_dir)
+        img1 = generate_single_pov_frame(meta["visual_prompt_1"], art_dir)
 
         stage = "render_video"
         vcfg = config.get("video", {})
         render_pov_video(
-            audio_path=mp3_path,
-            duration_sec=timing["durationSec"],
-            split_sec=timing["splitSec"],
+            audio_path=None,
+            duration_sec=float(vcfg.get("music_only_duration_sec", 9.5)),
+            split_sec=9.5,
             header_text=meta["header_text"],
-            line1=meta["spoken_line_1"],
-            line2=meta["spoken_line_2"],
+            line1="",
+            line2="",
             img1=img1,
-            img2=img2,
+            img2="",
             atmosphere=meta.get("atmosphere", "rain"),
             brand_tag=vcfg.get("brand_tag", config.get("channel_handle", "@MidnightPOV")),
             output_mp4=mp4_path,
-            bgm_volume=float(vcfg.get("bgm_volume", 0.24)),
+            bgm_volume=0.90,
             gl_renderer=str(vcfg.get("gl_renderer", "swangle")),
         )
 
