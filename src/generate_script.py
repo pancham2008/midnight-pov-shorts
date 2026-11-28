@@ -32,8 +32,23 @@ def save_used_topic(path: Path, topic: str) -> None:
     atomic_write_json(path, {"topics": topics})
 
 
-def generate_pov_short(used_topics: list[str], feedback: str = "") -> dict[str, Any]:
-    pillar = random.choice(list(POV_PILLARS.keys()))
+def _choose_pillar_80_20(history: list[dict[str, Any]] | None = None) -> str:
+    if history and random.random() < 0.80:
+        scores: dict[str, list[float]] = {}
+        for item in history:
+            p = item.get("pillar")
+            v = item.get("views")
+            if p in POV_PILLARS and isinstance(v, (int, float)) and v > 0:
+                scores.setdefault(p, []).append(float(v))
+        if scores:
+            best = max(scores.items(), key=lambda kv: sum(kv[1]) / len(kv[1]))[0]
+            logger.info("80/20 Analytics selected winning POV pillar: %s", best)
+            return best
+    return random.choice(list(POV_PILLARS.keys()))
+
+
+def generate_pov_short(used_topics: list[str], feedback: str = "", history: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    pillar = _choose_pillar_80_20(history)
     avoid = "\n".join(f"- {t}" for t in used_topics[-60:]) if used_topics else "None yet."
 
     prompt = f"""Write ONE unforgettable, viral 10-15 second YouTube Short in the style of deep relatable / nostalgic POV Shorts!
@@ -58,14 +73,15 @@ Return ONLY strictly valid JSON:
 {{
   "pillar": "{pillar}",
   "topic": "short unique topic slug",
-  "header_text": "...",
+  "header_text": "... (Four S's: clear subject, deep emotional stakes, ultra-simple words, instant 1-glance punch)",
+  "pinned_comment": "1 short nostalgic question with 1 emoji to spark replies (e.g. What year do you miss the most? 🌙👇)",
   "spoken_line_1": "...",
   "spoken_line_2": "...",
   "visual_prompt_1": "...",
   "visual_prompt_2": "...",
   "atmosphere": "rain",
   "title": "... #Shorts",
-  "description": "...",
+  "description": "1 bonus reflective midnight thought not shown on screen + 1 short question + 8 nostalgic hashtags",
   "tags": ["pov", "relatable", "nostalgia", "..."]
 }}"""
 
