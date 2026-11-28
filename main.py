@@ -14,10 +14,41 @@ from src.generate_script import generate_pov_short, load_used_topics, save_used_
 from src.notify_telegram import send_failure_alert, send_telegram_report
 from src.render_video import render_pov_video
 from src.reply_comments import auto_reply_recent_comments
-from src.upload_youtube import upload_short
+from src.upload_youtube import get_authenticated_service, upload_short
 from src.utils import atomic_write_json, cleanup_temp_outputs, get_logger, safe_read_json
 
 logger = get_logger("main")
+
+
+
+
+def _refresh_history_views(history: list[dict]) -> None:
+    ids = [str(h.get("video_id", "")).strip() for h in history[-20:] if h.get("video_id")]
+    if not ids:
+        return
+    try:
+        yt = get_authenticated_service()
+        resp = yt.videos().list(part="statistics", id=",".join(ids)).execute()
+        stats = {item["id"]: int((item.get("statistics") or {}).get("viewCount", 0)) for item in resp.get("items", [])}
+        for h in history:
+            if h.get("video_id") in stats:
+                h["views"] = stats[h["video_id"]]
+    except Exception as exc:
+        logger.warning("View stats sync skipped: %s", exc)
+
+
+def _post_first_engagement_comment(video_id: str, comment_text: str) -> None:
+    if not video_id or not comment_text.strip():
+        return
+    try:
+        yt = get_authenticated_service()
+        yt.commentThreads().insert(
+            part="snippet",
+            body={"snippet": {"videoId": video_id, "topLevelComment": {"snippet": {"textOriginal": comment_text.strip()}}}},
+        ).execute()
+        logger.info("Posted MidnightPOV first engagement comment on %s", video_id)
+    except Exception as exc:
+        logger.warning("First comment skipped: %s", exc)
 
 
 def main() -> None:
@@ -53,7 +84,9 @@ def main() -> None:
 
         stage = "pov_script"
         used_topics = load_used_topics(used_topics_path)
-        meta = generate_pov_short(used_topics=used_topics)
+        if not args.dry_run and history:
+            _refresh_history_views(history)
+        meta = generate_pov_short(used_topics=used_topics, history=history)
 
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
         mp3_path = out_dir / f"voice_{stamp}.mp3"
@@ -102,6 +135,8 @@ def main() -> None:
             history=history,
             topic=meta["topic"],
         )
+        pin_txt = str(meta.get("pinned_comment", "")).strip() or "Be honest — what year do you miss the most? 🌙👇"
+        _post_first_engagement_comment(str(result.get("video_id", "")), pin_txt)
         save_used_topic(used_topics_path, meta["topic"])
         history.append(
             {
