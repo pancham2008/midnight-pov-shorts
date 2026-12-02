@@ -1,9 +1,8 @@
 name: Daily MidnightPOV Anime Short (1/Day Anti-Throttle)
 
 on:
-  schedule:
-    # 13:45 UTC = 7:15 PM IST (staggered from Channels #1 & #2) -> Unlisted 10m -> Public ~7:28 PM IST
-    - cron: "45 13 * * *"
+  # schedule:
+  #   - cron: '45 12 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
