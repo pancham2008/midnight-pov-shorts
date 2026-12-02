@@ -1,4 +1,4 @@
-"""Render 9.5s Music-Only Deep POV Short (1 photo + 1 top quote + full-volume YouTube Audio Library bgm/)."""
+"""Render Music-Only Deep POV Short with v6 All-5-NO 3-Layout Rotation + Phase 2 3s Punch-In."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from src.utils import atomic_write_json, get_logger
 logger = get_logger("render_pov")
 
 SUPPORTED_BGM_EXTS = {".mp3", ".wav", ".m4a", ".ogg", ".flac"}
+LAYOUT_MODES = ["classic_white_bar", "cinema_dark_frame", "split_reveal_card"]
 
 
 def pick_bgm_track(bgm_dir: Path) -> Path | None:
@@ -34,6 +35,21 @@ def pick_bgm_track(bgm_dir: Path) -> Path | None:
     return chosen
 
 
+def _pick_rotated_layout(repo_root: Path) -> str:
+    """Rotate across 3 distinct visual layouts so last 20 videos never look identical (Q2/Q3/Q4 = NO)."""
+    hist_path = repo_root / "video_history.json"
+    idx = 0
+    if hist_path.exists():
+        try:
+            data = json.loads(hist_path.read_text(encoding="utf-8"))
+            idx = len(data) if isinstance(data, list) else len(data.get("videos", []))
+        except Exception:
+            idx = random.randint(0, len(LAYOUT_MODES) - 1)
+    chosen = LAYOUT_MODES[idx % len(LAYOUT_MODES)]
+    logger.info("All-5-NO Layout Rotation picked: %s (episode index %d)", chosen, idx)
+    return chosen
+
+
 def _probe_audio_duration(audio_path: Path) -> float:
     try:
         out = subprocess.check_output(
@@ -46,7 +62,6 @@ def _probe_audio_duration(audio_path: Path) -> float:
 
 
 def build_nostalgic_ambient_bgm(duration: float, out_wav: Path, sr: int = 22050) -> Path:
-    """Warm, emotional slow minor-chord ambient piano pad (100% copyright-free fallback)."""
     n = int((duration + 1.0) * sr)
     chords = [
         [220.00, 261.63, 329.63, 440.00],
@@ -147,6 +162,7 @@ def render_pov_video(
         finally:
             Path(tmp_bgm.name).unlink(missing_ok=True)
 
+    layout_mode = _pick_rotated_layout(repo_root)
     props_file = remotion_dir / "render_props.json"
     atomic_write_json(
         props_file,
@@ -161,6 +177,7 @@ def render_pov_video(
             "img2": "",
             "atmosphere": atmosphere,
             "brandTag": brand_tag,
+            "layoutMode": layout_mode,
         },
         create_backup=False,
     )
@@ -170,5 +187,5 @@ def render_pov_video(
         check=True,
     )
     meta = validate_rendered_video(output_mp4)
-    logger.info("Rendered Music-Only MidnightPOV Short: %.2fs (%.2f MB)", meta["duration"], meta["size_bytes"] / (1024 * 1024))
+    logger.info("Rendered MidnightPOV v6 (%s): %.2fs (%.2f MB)", layout_mode, meta["duration"], meta["size_bytes"] / (1024 * 1024))
     return output_mp4

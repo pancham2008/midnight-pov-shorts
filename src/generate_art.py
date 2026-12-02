@@ -1,14 +1,17 @@
-"""Generate 2 Moody Anime-Cinema Frames per POV Short via Cloudflare FLUX.1-schnell (with HTTP 400 safe-scenery retry)."""
+"""Generate Moody Anime-Cinema Frames per POV Short via Cloudflare FLUX.1-schnell
+with v6 Bulletproof 429 Backoff Retry + 0-Neuron Pixabay / Local Atmospheric Cinema Rescue."""
 
 from __future__ import annotations
 
 import base64
 import json
+import math
 import os
 import random
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -52,7 +55,7 @@ def _call_flux(acc_id: str, tok: str, prompt: str, steps: int = 6) -> bytes:
     req = urllib.request.Request(
         url,
         data=json.dumps({"prompt": prompt[:1200], "steps": steps}).encode("utf-8"),
-        headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json", "User-Agent": "midnight-pov-bot/1.1"},
+        headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json", "User-Agent": "midnight-pov-bot/6.0"},
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=60) as resp:
@@ -65,80 +68,144 @@ def _call_flux(acc_id: str, tok: str, prompt: str, steps: int = 6) -> bytes:
         return base64.b64decode(b64)
 
 
-def generate_two_pov_frames(prompt1: str, prompt2: str, art_dir: Path) -> tuple[str, str]:
-    art_dir.mkdir(parents=True, exist_ok=True)
+def _fetch_pixabay_rescue(prompt: str) -> bytes | None:
+    """0-Neuron free Pixabay atmospheric photo rescue when Cloudflare hits daily 429 quota."""
+    key = os.environ.get("PIXABAY_API_KEY", "").strip()
+    if not key:
+        return None
+    words = [w for w in re.findall(r"[a-zA-Z]{4,}", prompt.lower()) if w not in {"anime", "cinema", "style", "vertical", "still", "background", "text", "watermark"}]
+    query = " ".join(words[:3]) if words else random.choice(["night city rain", "sunset street", "midnight sky moon", "neon alley night"])
+    try:
+        url = (
+            f"https://pixabay.com/api/?key={urllib.parse.quote(key)}"
+            f"&q={urllib.parse.quote(query)}&image_type=photo&orientation=vertical&safesearch=true&per_page=10"
+        )
+        req = urllib.request.Request(url, headers={"User-Agent": "midnight-pov-bot/6.0"})
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            hits = (json.loads(resp.read().decode("utf-8")).get("hits") or [])
+        if not hits:
+            return None
+        pick = random.choice(hits[:5])
+        img_url = pick.get("largeImageURL") or pick.get("webformatURL")
+        if not img_url:
+            return None
+        with urllib.request.urlopen(urllib.request.Request(img_url, headers={"User-Agent": "midnight-pov-bot/6.0"}), timeout=25) as r2:
+            raw = r2.read()
+        if len(raw) > 10_000:
+            logger.info("0-Neuron Pixabay rescue image ready for '%s' (%.1f KB)", query, len(raw) / 1024.0)
+            return raw
+    except Exception as exc:
+        logger.warning("Pixabay rescue skipped (%s)", exc)
+    return None
+
+
+def _render_local_midnight_art(dest: Path, seed_str: str) -> None:
+    """Zero-dependency guaranteed atmospheric midnight sky + glowing bokeh fallback (never crashes)."""
+    from PIL import Image, ImageDraw, ImageFilter
+
+    rng = random.Random(abs(hash(seed_str)) % 999999 + int(time.time()) % 1000)
+    W, H = 1080, 1470
+    palettes = [
+        ((10, 14, 38), (36, 28, 78), (220, 130, 92)),   # twilight sunset
+        ((6, 12, 28), (18, 38, 72), (72, 165, 210)),    # midnight indigo
+        ((18, 10, 30), (62, 24, 68), (235, 110, 140)),  # neon dusk
+        ((8, 18, 22), (20, 56, 62), (240, 195, 120)),   # rainy streetlamp
+    ]
+    c1, c2, c3 = rng.choice(palettes)
+    img = Image.new("RGB", (W, H), c1)
+    draw = ImageDraw.Draw(img)
+    for y in range(H):
+        u = y / float(H)
+        if u < 0.62:
+            k = u / 0.62
+            col = tuple(int(c1[i] + (c2[i] - c1[i]) * k) for i in range(3))
+        else:
+            k = (u - 0.62) / 0.38
+            col = tuple(int(c2[i] + (c3[i] - c2[i]) * k) for i in range(3))
+        draw.line([(0, y), (W, y)], fill=col)
+
+    # Crescent moon + soft halo
+    mx, my = rng.randint(240, 840), rng.randint(220, 480)
+    halo = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    hd = ImageDraw.Draw(halo)
+    hd.ellipse([mx - 140, my - 140, mx + 140, my + 140], fill=(255, 235, 195, 45))
+    hd.ellipse([mx - 58, my - 58, mx + 58, my + 58], fill=(255, 248, 225, 230))
+    # Drifting bokeh city lights at bottom
+    for _ in range(38):
+        bx = rng.randint(0, W)
+        by = rng.randint(int(H * 0.58), H)
+        br = rng.randint(12, 48)
+        bcol = rng.choice([(255, 210, 130, 80), (110, 225, 255, 70), (255, 140, 170, 65)])
+        hd.ellipse([bx - br, by - br, bx + br, by + br], fill=bcol)
+    halo = halo.filter(ImageFilter.GaussianBlur(radius=14))
+    img = Image.alpha_composite(img.convert("RGBA"), halo).convert("RGB")
+    sd = ImageDraw.Draw(img)
+    for _ in range(90):
+        sx, sy = rng.randint(0, W - 1), rng.randint(0, int(H * 0.55))
+        r = rng.choice([1, 2])
+        sd.ellipse([sx - r, sy - r, sx + r, sy + r], fill=(245, 248, 255))
+    img.save(dest, "JPEG", quality=92)
+    logger.warning("Rendered 0-Neuron local midnight-cinema fallback art -> %s", dest.name)
+
+
+def _generate_one_frame(prompt: str, dest: Path, idx: int) -> None:
     accounts = _get_cf_accounts()
-    if not accounts:
-        raise RuntimeError("CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN missing.")
+    clean_p = _clean_prompt(prompt)
+    full_p = f"{clean_p}, {ANIME_STYLE}"
+    img_bytes: bytes | None = None
 
-    paths: list[str] = []
-    active = 0
-    for idx, p in enumerate((prompt1, prompt2), start=1):
-        clean_p = _clean_prompt(p)
-        full_p = f"{clean_p}, {ANIME_STYLE}"
-        fname = f"pov_{idx}.jpg"
-        dest = art_dir / fname
-        img_bytes: bytes | None = None
-
-        while active < len(accounts) and img_bytes is None:
-            label, aid, tok = accounts[active]
-            if idx > 1:
-                time.sleep(1.5)
+    for label, aid, tok in accounts:
+        if img_bytes is not None:
+            break
+        for attempt, wait_s in enumerate((0, 8, 18), start=1):
+            if wait_s:
+                logger.warning("[%s] Retrying frame %d in %ds (attempt %d/3)...", label, idx, wait_s, attempt)
+                time.sleep(wait_s)
             try:
                 img_bytes = _call_flux(aid, tok, full_p, steps=6)
-                logger.info("POV Frame %d/2 ready via %s (%.1f KB)", idx, label, len(img_bytes) / 1024.0)
+                logger.info("POV Frame %d ready via %s (%.1f KB)", idx, label, len(img_bytes) / 1024.0)
+                break
             except urllib.error.HTTPError as err:
                 if err.code == 429:
-                    logger.warning("[%s] 429 on frame %d — switching backup account...", label, idx)
-                    active += 1
-                elif err.code in (400, 422):
-                    body = ""
-                    try:
-                        body = err.read().decode("utf-8", errors="ignore")[:220]
-                    except Exception:
-                        pass
+                    logger.warning("[%s] HTTP 429 on frame %d (attempt %d/3)", label, idx, attempt)
+                    continue
+                if err.code in (400, 422):
                     safe_p = f"{SAFE_SCENERY_FALLBACKS[(idx - 1) % len(SAFE_SCENERY_FALLBACKS)]}, {ANIME_STYLE}"
-                    logger.warning("[%s] HTTP %d on frame %d (%s) — retrying with safe scenery prompt...", label, err.code, idx, body)
+                    logger.warning("[%s] HTTP %d on frame %d — retrying safe scenery prompt...", label, err.code, idx)
                     time.sleep(1.5)
-                    img_bytes = _call_flux(aid, tok, safe_p, steps=6)
-                    logger.info("POV Frame %d/2 ready via %s safe-retry (%.1f KB)", idx, label, len(img_bytes) / 1024.0)
-                else:
-                    raise
-        if not img_bytes:
-            raise RuntimeError(f"Failed to generate POV frame {idx} across all Cloudflare accounts.")
+                    try:
+                        img_bytes = _call_flux(aid, tok, safe_p, steps=6)
+                        logger.info("POV Frame %d ready via %s safe-retry (%.1f KB)", idx, label, len(img_bytes) / 1024.0)
+                        break
+                    except Exception:
+                        break
+                logger.warning("[%s] HTTP %d on frame %d — trying next fallback...", label, err.code, idx)
+                break
+            except Exception as exc:
+                logger.warning("[%s] Network/timeout on frame %d (%s)", label, idx, exc)
+                break
+
+    if img_bytes is None:
+        img_bytes = _fetch_pixabay_rescue(clean_p)
+
+    if img_bytes is not None:
         dest.write_bytes(img_bytes)
+    else:
+        _render_local_midnight_art(dest, clean_p)
+
+
+def generate_two_pov_frames(prompt1: str, prompt2: str, art_dir: Path) -> tuple[str, str]:
+    art_dir.mkdir(parents=True, exist_ok=True)
+    paths: list[str] = []
+    for idx, p in enumerate((prompt1, prompt2), start=1):
+        fname = f"pov_{idx}.jpg"
+        _generate_one_frame(p, art_dir / fname, idx)
         paths.append(f"art/{fname}")
     return paths[0], paths[1]
 
 
 def generate_single_pov_frame(prompt1: str, art_dir: Path) -> str:
-    """Generate 1 high-impact matching anime-cinema frame (music-only POV mode, ~100 Neurons/day)."""
+    """Generate 1 high-impact matching anime-cinema frame (music-only POV mode, 429-proof)."""
     art_dir.mkdir(parents=True, exist_ok=True)
-    accounts = _get_cf_accounts()
-    if not accounts:
-        raise RuntimeError("CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN missing.")
-    full_p = f"{_clean_prompt(prompt1)}, {ANIME_STYLE}"
-    dest = art_dir / "pov_1.jpg"
-    img_bytes: bytes | None = None
-    active = 0
-    while active < len(accounts) and img_bytes is None:
-        label, aid, tok = accounts[active]
-        try:
-            img_bytes = _call_flux(aid, tok, full_p, steps=6)
-            logger.info("POV Frame 1/1 ready via %s (%.1f KB)", label, len(img_bytes) / 1024.0)
-        except urllib.error.HTTPError as err:
-            if err.code == 429:
-                logger.warning("[%s] 429 on frame 1 — switching backup account...", label)
-                active += 1
-            elif err.code in (400, 422):
-                safe_p = f"{SAFE_SCENERY_FALLBACKS[0]}, {ANIME_STYLE}"
-                logger.warning("[%s] HTTP %d on frame 1 — retrying with safe scenery prompt...", label, err.code)
-                time.sleep(1.5)
-                img_bytes = _call_flux(aid, tok, safe_p, steps=6)
-                logger.info("POV Frame 1/1 ready via %s safe-retry (%.1f KB)", label, len(img_bytes) / 1024.0)
-            else:
-                raise
-    if not img_bytes:
-        raise RuntimeError("Failed to generate POV frame 1 across all Cloudflare accounts.")
-    dest.write_bytes(img_bytes)
+    _generate_one_frame(prompt1, art_dir / "pov_1.jpg", 1)
     return "art/pov_1.jpg"
