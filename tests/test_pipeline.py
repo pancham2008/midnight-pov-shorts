@@ -11,7 +11,7 @@ from src.render_video import build_nostalgic_ambient_bgm
 class TestMidnightPovBot(unittest.TestCase):
     def test_five_pov_pillars_ready(self):
         self.assertEqual(len(POV_PILLARS), 5)
-        self.assertIn("nostalgia_time_shift", POV_PILLARS)
+        self.assertIn("classic_deep_nostalgia", POV_PILLARS)
 
     def test_nostalgic_ambient_bgm_synthesizes_valid_wav(self):
         with tempfile.TemporaryDirectory() as td:
