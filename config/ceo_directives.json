@@ -1,31 +1,31 @@
 {
   "schema_version": "6.0.0-radar-bridge",
-  "updated_utc": "2026-12-03T05:46:47Z",
+  "updated_utc": "2026-12-04T11:01:05Z",
   "channel": "MidnightPOV",
   "confidence": 0.5,
   "confidence_reason": "very small sample (<3 videos)",
   "latest_verdict": "NORMAL",
-  "latest_views": 219,
-  "avg_views": 1414.0,
+  "latest_views": 503,
+  "avg_views": 2130.0,
   "winner_hooks": [],
   "avoid_lessons": [],
   "radar_opportunity": {
     "niche_label": "Late Night Aesthetic & Relatable POV",
-    "recommended_angle": "a rainy night 🌧️ lofi rain for deep focus",
+    "recommended_angle": "3AM thoughts that keeps you AWAKE #asmr",
     "top_outliers": [
       {
-        "title": "a rainy night 🌧️ lofi rain for deep focus",
-        "views": 638840,
-        "views_per_hour": 1842.1,
-        "outlier_multiplier": 47.96,
-        "source_handle": "@LofiGirl"
+        "title": "3AM thoughts that keeps you AWAKE #asmr",
+        "views": 1801175,
+        "views_per_hour": 6906.3,
+        "outlier_multiplier": 128.53,
+        "source_handle": "UCShuogYiHw43JQ6MGollVCA"
       },
       {
-        "title": "christmas lofi 🎄 8 hours of cozy holiday music",
-        "views": 234293,
-        "views_per_hour": 6366.7,
-        "outlier_multiplier": 17.59,
-        "source_handle": "@LofiGirl"
+        "title": "pov: you finally meet your idol but she’s actually RUDE #asmr",
+        "views": 1088115,
+        "views_per_hour": 3267.6,
+        "outlier_multiplier": 77.64,
+        "source_handle": "UCShuogYiHw43JQ6MGollVCA"
       }
     ],
     "originality_rule": "NEVER copy competitor script or visuals — create a 100% original angle inspired by this niche demand."
