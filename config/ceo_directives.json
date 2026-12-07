@@ -1,6 +1,6 @@
 {
   "schema_version": "6.0.1-repetition-guard",
-  "updated_utc": "2026-12-07T11:01:15Z",
+  "updated_utc": "2026-12-07T16:31:03Z",
   "channel": "MidnightPOV",
   "confidence": 0.5,
   "confidence_reason": "very small sample (<3 videos)",
@@ -15,20 +15,33 @@
     "top_outliers": [
       {
         "title": "a rainy night 🌧️ lofi rain for deep focus",
-        "views": 690751,
-        "views_per_hour": 1541.9,
-        "outlier_multiplier": 66.68,
+        "views": 693604,
+        "views_per_hour": 1529.4,
+        "outlier_multiplier": 114.54,
         "source_handle": "@LofiGirl"
       },
       {
         "title": "christmas lofi 🎄 8 hours of cozy holiday music",
-        "views": 485600,
-        "views_per_hour": 3518.8,
-        "outlier_multiplier": 46.88,
+        "views": 501818,
+        "views_per_hour": 3497.0,
+        "outlier_multiplier": 82.87,
         "source_handle": "@LofiGirl"
       }
     ],
     "originality_rule": "NEVER copy competitor script or visuals — create a 100% original angle inspired by this niche demand."
+  },
+  "packaging_rules": {
+    "mobile_title_max_chars": 42,
+    "banned_vague_words": [
+      "amazing",
+      "incredible",
+      "insane",
+      "crazy",
+      "ultimate",
+      "secret",
+      "mindblowing"
+    ],
+    "single_biggest_fix": "HOOK: Weakest=CURIOSITY (37/100)"
   },
   "repetition_guard": {
     "status": "CLEAN",
