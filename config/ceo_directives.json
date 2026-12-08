@@ -1,6 +1,6 @@
 {
   "schema_version": "6.0.1-repetition-guard",
-  "updated_utc": "2026-12-07T16:31:03Z",
+  "updated_utc": "2026-12-08T11:01:09Z",
   "channel": "MidnightPOV",
   "confidence": 0.5,
   "confidence_reason": "very small sample (<3 videos)",
@@ -11,21 +11,21 @@
   "avoid_lessons": [],
   "radar_opportunity": {
     "niche_label": "Late Night Aesthetic & Relatable POV",
-    "recommended_angle": "a rainy night 🌧️ lofi rain for deep focus",
+    "recommended_angle": "christmas lofi 🎄 8 hours of cozy holiday music",
     "top_outliers": [
       {
-        "title": "a rainy night 🌧️ lofi rain for deep focus",
-        "views": 693604,
-        "views_per_hour": 1529.4,
-        "outlier_multiplier": 114.54,
+        "title": "christmas lofi 🎄 8 hours of cozy holiday music",
+        "views": 561555,
+        "views_per_hour": 3466.4,
+        "outlier_multiplier": 92.02,
         "source_handle": "@LofiGirl"
       },
       {
-        "title": "christmas lofi 🎄 8 hours of cozy holiday music",
-        "views": 501818,
-        "views_per_hour": 3497.0,
-        "outlier_multiplier": 82.87,
-        "source_handle": "@LofiGirl"
+        "title": "Chillhop Sanctuary ❄️ [cozy beats / winter lofi mix]",
+        "views": 229145,
+        "views_per_hour": 343.5,
+        "outlier_multiplier": 37.55,
+        "source_handle": "@ChillhopMusic"
       }
     ],
     "originality_rule": "NEVER copy competitor script or visuals — create a 100% original angle inspired by this niche demand."
