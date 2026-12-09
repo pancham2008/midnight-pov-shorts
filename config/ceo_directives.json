@@ -1,6 +1,6 @@
 {
   "schema_version": "6.0.1-repetition-guard",
-  "updated_utc": "2026-12-08T11:01:09Z",
+  "updated_utc": "2026-12-09T11:01:20Z",
   "channel": "MidnightPOV",
   "confidence": 0.5,
   "confidence_reason": "very small sample (<3 videos)",
@@ -15,16 +15,16 @@
     "top_outliers": [
       {
         "title": "christmas lofi 🎄 8 hours of cozy holiday music",
-        "views": 561555,
-        "views_per_hour": 3466.4,
-        "outlier_multiplier": 92.02,
+        "views": 619779,
+        "views_per_hour": 3332.1,
+        "outlier_multiplier": 74.56,
         "source_handle": "@LofiGirl"
       },
       {
         "title": "Chillhop Sanctuary ❄️ [cozy beats / winter lofi mix]",
-        "views": 229145,
-        "views_per_hour": 343.5,
-        "outlier_multiplier": 37.55,
+        "views": 232861,
+        "views_per_hour": 337.0,
+        "outlier_multiplier": 28.01,
         "source_handle": "@ChillhopMusic"
       }
     ],
@@ -41,7 +41,7 @@
       "secret",
       "mindblowing"
     ],
-    "single_biggest_fix": "HOOK: Weakest=CURIOSITY (37/100)"
+    "single_biggest_fix": "HOOK: Weakest=STAKES (30/100)"
   },
   "repetition_guard": {
     "status": "CLEAN",
