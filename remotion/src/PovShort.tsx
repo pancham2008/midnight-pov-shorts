@@ -35,6 +35,10 @@ export const PovShort: React.FC<PovProps> = ({
   const frame = useCurrentFrame();
   const { durationInFrames, fps } = useVideoConfig();
 
+  // v7 Safe Dynamic Typography: prevents top-line clipping on YouTube Shorts thumbnails & mobile UI
+  const cleanHeader = (headerText || "").trim();
+  const dynamicFontSize = cleanHeader.length > 74 ? 42 : cleanHeader.length > 56 ? 46 : 50;
+
   // Phase 2: Subtle 3-second visual punch-in bump + smooth cinematic zoom
   const punchFrame = Math.min(durationInFrames - 1, Math.round(fps * 3.0));
   const punchBump = interpolate(frame, [punchFrame - 6, punchFrame, punchFrame + 14], [0, 0.032, 0.018], {
@@ -94,13 +98,13 @@ export const PovShort: React.FC<PovProps> = ({
         <div
           style={{
             position: "absolute",
-            top: 230,
-            left: 56,
-            right: 56,
-            backgroundColor: "rgba(10, 14, 24, 0.78)",
-            border: "2px solid rgba(255, 255, 255, 0.18)",
+            top: 260,
+            left: 64,
+            right: 64,
+            backgroundColor: "rgba(10, 14, 24, 0.80)",
+            border: "2px solid rgba(255, 255, 255, 0.20)",
             borderRadius: 28,
-            padding: "44px 48px",
+            padding: "40px 44px",
             opacity: textFade,
             boxShadow: "0 18px 48px rgba(0,0,0,0.55)",
           }}
@@ -109,13 +113,14 @@ export const PovShort: React.FC<PovProps> = ({
             style={{
               fontFamily: "DejaVu Sans, 'Noto Color Emoji', Arial, sans-serif",
               fontWeight: 800,
-              fontSize: 54,
+              fontSize: dynamicFontSize,
               lineHeight: 1.28,
               color: "#F8FAFC",
               textAlign: "center",
+              wordBreak: "break-word",
             }}
           >
-            {headerText}
+            {cleanHeader}
           </div>
         </div>
         <div
@@ -138,22 +143,23 @@ export const PovShort: React.FC<PovProps> = ({
     );
   }
 
-  // Layout 3: Midnight-Indigo Split Reveal Card with Glowing Amber Accent
+  // Layout 3: Midnight-Indigo Split Reveal Card with Safe Top Zone + Glowing Amber Accent
   if (layoutMode === "split_reveal_card") {
     return (
       <AbsoluteFill style={{ backgroundColor: "#0B0D17", flexDirection: "column" }}>
         {audioUrl ? <Audio src={staticFile(audioUrl)} /> : null}
         <div
           style={{
-            height: 460,
+            height: 510,
             width: "100%",
             background: "linear-gradient(180deg, #0D1224 0%, #151C36 100%)",
             borderBottom: "4px solid #F5B841",
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
-            padding: "76px 64px 40px 64px",
+            padding: "136px 72px 44px 72px",
             boxSizing: "border-box",
+            overflow: "hidden",
             zIndex: 10,
             opacity: textFade,
           }}
@@ -162,13 +168,14 @@ export const PovShort: React.FC<PovProps> = ({
             style={{
               fontFamily: "DejaVu Sans, 'Noto Color Emoji', Arial, sans-serif",
               fontWeight: 900,
-              fontSize: 54,
+              fontSize: dynamicFontSize,
               lineHeight: 1.26,
               color: "#FFFDF7",
               textAlign: "center",
+              wordBreak: "break-word",
             }}
           >
-            {headerText}
+            {cleanHeader}
           </div>
         </div>
         <div style={{ flex: 1, position: "relative", overflow: "hidden", backgroundColor: "#0B0C10" }}>
@@ -232,20 +239,21 @@ export const PovShort: React.FC<PovProps> = ({
     );
   }
 
-  // Layout 1 (Classic Proven Winner): Crisp Top White Bar + Full-Bleed Visual
+  // Layout 1 (Classic Proven Winner): Crisp Safe-Zone Top White Bar + Full-Bleed Visual
   return (
     <AbsoluteFill style={{ backgroundColor: "#0B0C10", flexDirection: "column" }}>
       {audioUrl ? <Audio src={staticFile(audioUrl)} /> : null}
       <div
         style={{
-          height: 450,
+          height: 500,
           width: "100%",
           backgroundColor: "#FFFFFF",
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
-          padding: "76px 68px 40px 68px",
+          padding: "132px 72px 44px 72px",
           boxSizing: "border-box",
+          overflow: "hidden",
           zIndex: 10,
           opacity: textFade,
         }}
@@ -254,13 +262,14 @@ export const PovShort: React.FC<PovProps> = ({
           style={{
             fontFamily: "DejaVu Sans, 'Noto Color Emoji', Arial, sans-serif",
             fontWeight: 900,
-            fontSize: 56,
+            fontSize: dynamicFontSize,
             lineHeight: 1.25,
             color: "#111111",
             textAlign: "center",
+            wordBreak: "break-word",
           }}
         >
-          {headerText}
+          {cleanHeader}
         </div>
       </div>
       <div style={{ flex: 1, position: "relative", overflow: "hidden", backgroundColor: "#0B0C10" }}>
