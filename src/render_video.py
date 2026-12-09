@@ -1,4 +1,4 @@
-"""Render Music-Only Deep POV Short with v6 All-5-NO 3-Layout Rotation + Phase 2 3s Punch-In."""
+"""Render Music-Only Deep POV Short with v7 assets/music/ + bgm/ Rotation, Safe Top Bar & 3-Layout Rotation."""
 
 from __future__ import annotations
 
@@ -20,23 +20,30 @@ SUPPORTED_BGM_EXTS = {".mp3", ".wav", ".m4a", ".ogg", ".flac"}
 LAYOUT_MODES = ["classic_white_bar", "cinema_dark_frame", "split_reveal_card"]
 
 
-def pick_bgm_track(bgm_dir: Path) -> Path | None:
-    if not bgm_dir.exists() or not bgm_dir.is_dir():
-        return None
-    candidates = [
-        p
-        for p in sorted(bgm_dir.iterdir())
-        if p.is_file() and p.suffix.lower() in SUPPORTED_BGM_EXTS and p.stat().st_size > 4096
-    ]
+def pick_bgm_track(bgm_dir: Path, extra_dirs: list[Path] | None = None, avoid_track_name: str | None = None) -> Path | None:
+    """Pick a valid audio track from bgm_dir (and optional assets/music/), avoiding consecutive repeats."""
+    dirs = [bgm_dir] + list(extra_dirs or [])
+    candidates: list[Path] = []
+    seen: set[Path] = set()
+    for d in dirs:
+        if not d.exists() or not d.is_dir():
+            continue
+        for p in sorted(d.iterdir()):
+            if p.is_file() and p.suffix.lower() in SUPPORTED_BGM_EXTS and p.stat().st_size > 4096:
+                rp = p.resolve()
+                if rp not in seen:
+                    seen.add(rp)
+                    candidates.append(p)
     if not candidates:
         return None
-    chosen = random.choice(candidates)
-    logger.info("Picked bgm/ track: %s (from %d available)", chosen.name, len(candidates))
+    pool = [c for c in candidates if not avoid_track_name or c.name != avoid_track_name] or candidates
+    chosen = random.choice(pool)
+    logger.info("Picked music track: %s (from %d available)", chosen.name, len(candidates))
     return chosen
 
 
 def _pick_rotated_layout(repo_root: Path) -> str:
-    """Rotate across 3 distinct visual layouts so last 20 videos never look identical (Q2/Q3/Q4 = NO)."""
+    """Rotate across 3 distinct visual layouts so last 20 videos never look identical."""
     hist_path = repo_root / "video_history.json"
     idx = 0
     if hist_path.exists():
@@ -46,7 +53,7 @@ def _pick_rotated_layout(repo_root: Path) -> str:
         except Exception:
             idx = random.randint(0, len(LAYOUT_MODES) - 1)
     chosen = LAYOUT_MODES[idx % len(LAYOUT_MODES)]
-    logger.info("All-5-NO Layout Rotation picked: %s (episode index %d)", chosen, idx)
+    logger.info("Layout Rotation picked: %s (episode index %d)", chosen, idx)
     return chosen
 
 
@@ -133,6 +140,7 @@ def render_pov_video(
     output_mp4: Path,
     bgm_volume: float = 0.90,
     gl_renderer: str = "swangle",
+    avoid_track_name: str | None = None,
 ) -> Path:
     output_mp4.parent.mkdir(parents=True, exist_ok=True)
     repo_root = Path(__file__).resolve().parent.parent
@@ -141,17 +149,21 @@ def render_pov_video(
     public_dir.mkdir(parents=True, exist_ok=True)
 
     mixed_audio = public_dir / "mixed_audio.mp3"
-    custom_bgm = pick_bgm_track(repo_root / "bgm")
+    custom_bgm = pick_bgm_track(
+        repo_root / "assets" / "music",
+        extra_dirs=[repo_root / "bgm"],
+        avoid_track_name=avoid_track_name,
+    )
     mixed_ok = False
 
     if custom_bgm is not None:
         try:
             track_dur = _probe_audio_duration(custom_bgm)
             offset = round(random.uniform(12.0, track_dur - duration_sec - 6.0), 2) if track_dur > duration_sec + 22.0 else 0.0
-            _render_music_only_track(custom_bgm, mixed_audio, duration_sec, start_offset=offset, volume=0.90)
+            _render_music_only_track(custom_bgm, mixed_audio, duration_sec, start_offset=offset, volume=bgm_volume)
             mixed_ok = True
         except Exception as exc:
-            logger.warning("Custom bgm/ track failed (%s); falling back to built-in ambient piano.", exc)
+            logger.warning("Custom music track failed (%s); falling back to built-in ambient piano.", exc)
 
     if not mixed_ok:
         tmp_bgm = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
@@ -187,5 +199,5 @@ def render_pov_video(
         check=True,
     )
     meta = validate_rendered_video(output_mp4)
-    logger.info("Rendered MidnightPOV v6 (%s): %.2fs (%.2f MB)", layout_mode, meta["duration"], meta["size_bytes"] / (1024 * 1024))
+    logger.info("Rendered MidnightPOV v7 (%s, bgm=%s): %.2fs (%.2f MB)", layout_mode, custom_bgm.name if custom_bgm else "ambient", meta["duration"], meta["size_bytes"] / (1024 * 1024))
     return output_mp4
