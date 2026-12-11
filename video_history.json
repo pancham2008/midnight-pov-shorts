@@ -128,6 +128,18 @@
     "visual_style": "rainy_neon_lofi",
     "vision_slop_risk": "unknown",
     "uploaded_at": "2026-12-10T13:57:07.191103+00:00",
+    "privacy_status": "public",
+    "views": 496
+  },
+  {
+    "video_id": "KrYFU88HFGU",
+    "url": "https://www.youtube.com/shorts/KrYFU88HFGU",
+    "topic": "reflected-gaze-twist",
+    "title": "Who’s really watching? 🌙 #Shorts",
+    "pillar": "visual_reveal_twist",
+    "visual_style": "moonlit_train_indigo",
+    "vision_slop_risk": "unknown",
+    "uploaded_at": "2026-12-11T13:57:05.759259+00:00",
     "privacy_status": "public"
   }
 ]
