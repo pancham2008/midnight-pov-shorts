@@ -129,7 +129,7 @@
     "vision_slop_risk": "unknown",
     "uploaded_at": "2026-12-10T13:57:07.191103+00:00",
     "privacy_status": "public",
-    "views": 496
+    "views": 755
   },
   {
     "video_id": "KrYFU88HFGU",
@@ -140,6 +140,18 @@
     "visual_style": "moonlit_train_indigo",
     "vision_slop_risk": "unknown",
     "uploaded_at": "2026-12-11T13:57:05.759259+00:00",
+    "privacy_status": "public",
+    "views": 246
+  },
+  {
+    "video_id": "CbVOru-vyM4",
+    "url": "https://www.youtube.com/shorts/CbVOru-vyM4",
+    "topic": "cancelled-ramen-dream-twist",
+    "title": "Cancelled plans? The universe is lying 😏 #Shorts",
+    "pillar": "midnight_dark_comedy",
+    "visual_style": "cozy_amber_desk_lamp",
+    "vision_slop_risk": "unknown",
+    "uploaded_at": "2026-12-12T13:57:12.207176+00:00",
     "privacy_status": "public"
   }
 ]
